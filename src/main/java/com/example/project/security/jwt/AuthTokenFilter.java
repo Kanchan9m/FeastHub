@@ -17,7 +17,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 
-@Component
 public class AuthTokenFilter extends OncePerRequestFilter {
 
     @Autowired
@@ -28,108 +27,110 @@ public class AuthTokenFilter extends OncePerRequestFilter {
 
     private static final Logger logger = LoggerFactory.getLogger(AuthTokenFilter.class);
 
-//    @Override
-//    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
-//            throws ServletException, IOException {
-//        logger.debug("AuthTokenFilter called for URI: {}", request.getRequestURI());
-//        System.out.println("METHOD: " + request.getMethod());
-//        try {
-//            String jwt = parseJwt(request);
-//
-//            if (jwt != null) {
-//                logger.info("Bearer token found for URI: {}", request.getRequestURI());
-//
-//                if (jwtUtils.validateJwtToken(jwt)) {
-//                    String email = jwtUtils.getUserNameFromJwtToken(jwt);
-//                    logger.info("JWT validated. Loading user from token subject.");
-//
-//                    UserDetails userDetails =
-//                            userDetailsService.loadUserByUsername(email);
-//
-//                    UsernamePasswordAuthenticationToken authentication =
-//                            new UsernamePasswordAuthenticationToken(
-//                                    userDetails,
-//                                    null,
-//                                    userDetails.getAuthorities()
-//                            );
-//
-//                    authentication.setDetails(
-//                            new WebAuthenticationDetailsSource()
-//                                    .buildDetails(request)
-//                    );
-//
-//                    SecurityContextHolder.getContext()
-//                            .setAuthentication(authentication);
-//
-//                    logger.info("Authentication set successfully.");
-//                } else {
-//                    logger.error("JWT validation returned false.");
-//                }
-//            }
-//        } catch (Exception e) {
-////            logger.error("Cannot set user authentication: {}", e);
-//            SecurityContextHolder.clearContext();
-//            logger.error(
-//                    "Authentication failed for URI: {}",
-//                    request.getRequestURI(),
-//                    e
-//            );
-//        }
-//
-//        filterChain.doFilter(request, response);
-//    }
+    @Override
+    protected void doFilterInternal(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            FilterChain filterChain
+    ) throws ServletException, IOException {
 
-@Override
-protected void doFilterInternal(
-        HttpServletRequest request,
-        HttpServletResponse response,
-        FilterChain filterChain
-) throws ServletException, IOException {
+        logger.info("JWT filter: method={}, URI={}",
+                request.getMethod(), request.getRequestURI());
 
-    logger.debug(
-            "JWT filter: method={}, URI={}",
-            request.getMethod(),
-            request.getRequestURI()
-    );
+        try {
+            String jwt = parseJwt(request);
 
-    try {
-        String jwt = parseJwt(request);
+            if (jwt == null) {
+                logger.warn("No Bearer token found in Authorization header.");
+            } else {
+                logger.info("Bearer token detected.");
 
-        if (jwt == null) {
-            logger.debug("No Bearer token found.");
-        } else if (jwtUtils.validateJwtToken(jwt)) {
-            String email = jwtUtils.getUserNameFromJwtToken(jwt);
+                if (jwtUtils.validateJwtToken(jwt)) {
+                    String email = jwtUtils.getUserNameFromJwtToken(jwt);
 
-            UserDetails userDetails =
-                    userDetailsService.loadUserByUsername(email);
+                    logger.info("JWT validated. Subject/email: {}", email);
 
-            UsernamePasswordAuthenticationToken authentication =
-                    new UsernamePasswordAuthenticationToken(
-                            userDetails,
-                            null,
-                            userDetails.getAuthorities()
-                    );
+                    UserDetails userDetails = userDetailsService.loadUserByUsername(email);
 
-            authentication.setDetails(
-                    new WebAuthenticationDetailsSource()
-                            .buildDetails(request)
-            );
+                    logger.info("User loaded successfully: {}", userDetails.getUsername());
 
-            SecurityContextHolder.getContext()
-                    .setAuthentication(authentication);
+                    UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(userDetails,
+                            null, userDetails.getAuthorities());
 
-            logger.debug("JWT authentication established.");
-        } else {
-            logger.warn("JWT validation failed.");
+                    authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+
+                    SecurityContextHolder.getContext().setAuthentication(authentication);
+                    logger.info("Principal: {}", authentication.getPrincipal());
+                    logger.info("Authentication name: {}", authentication.getName());
+                    logger.info("Authenticated: {}", authentication.isAuthenticated());
+                    logger.info("Authorities: {}", authentication.getAuthorities());
+
+                    logger.info("SecurityContext authentication set.");
+                } else {
+                    logger.warn("JWT validation failed.");
+                    SecurityContextHolder.clearContext();
+                }
+            }
+        } catch (Exception e) {
             SecurityContextHolder.clearContext();
+            logger.error("Authentication failed in JWT filter.", e);
         }
-    } catch (Exception e) {
-        SecurityContextHolder.clearContext();
-        logger.error("JWT authentication failed.", e);
+
+        filterChain.doFilter(request, response);
+        logger.info("Before proceeding: SecurityContext authentication = {}", SecurityContextHolder.getContext().getAuthentication());
     }
 
-    filterChain.doFilter(request, response);
-}
+//@Override
+//protected void doFilterInternal(
+//        HttpServletRequest request,
+//        HttpServletResponse response,
+//        FilterChain filterChain
+//) throws ServletException, IOException {
+//
+//    logger.debug(
+//            "JWT filter: method={}, URI={}",
+//            request.getMethod(),
+//            request.getRequestURI()
+//    );
+//
+//    try {
+//        String jwt = parseJwt(request);
+//
+//        if (jwt == null) {
+//            logger.debug("No Bearer token found.");
+//        } else if (jwtUtils.validateJwtToken(jwt)) {
+//            String email = jwtUtils.getUserNameFromJwtToken(jwt);
+//
+//            UserDetails userDetails =
+//                    userDetailsService.loadUserByUsername(email);
+//
+//            UsernamePasswordAuthenticationToken authentication =
+//                    new UsernamePasswordAuthenticationToken(
+//                            userDetails,
+//                            null,
+//                            userDetails.getAuthorities()
+//                    );
+//
+//            authentication.setDetails(
+//                    new WebAuthenticationDetailsSource()
+//                            .buildDetails(request)
+//            );
+//
+//            SecurityContextHolder.getContext()
+//                    .setAuthentication(authentication);
+//
+//            logger.debug("JWT authentication established.");
+//        } else {
+//            logger.warn("JWT validation failed.");
+//            SecurityContextHolder.clearContext();
+//        }
+//    } catch (Exception e) {
+//        SecurityContextHolder.clearContext();
+//        logger.error("JWT authentication failed.", e);
+//    }
+//
+//    filterChain.doFilter(request, response);
+//}
 
 
     private String parseJwt(HttpServletRequest request) {

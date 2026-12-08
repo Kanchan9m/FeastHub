@@ -15,7 +15,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.List;
 
 @Service
-public class MenuItemServiceImpl implements MenuItemService{
+public class MenuItemServiceImpl implements MenuItemService {
 
     @Autowired
     private MenuItemRepository menuItemRepository;
@@ -29,6 +29,7 @@ public class MenuItemServiceImpl implements MenuItemService{
     @Autowired
     private ModelMapper modelMapper;
 
+    // CREATE MENU ITEM
     @Override
     public MenuItemResponse createMenuItem(
             Long restaurantId,
@@ -46,101 +47,144 @@ public class MenuItemServiceImpl implements MenuItemService{
         menuItem.setCategory(request.getCategory());
         menuItem.setPrice(request.getPrice());
 
-        // Save the uploaded image and store its URL/path in the entity.
+        // Veg / Non-veg
+        menuItem.setVeg(Boolean.TRUE.equals(request.getIsVeg()));
+
+        // Initialize ratings
+        menuItem.setRating(0.0);
+        menuItem.setRatingCount(0);
+
+        // Image handling
         String imagePath = null;
 
         if (image != null && !image.isEmpty()) {
             imagePath = imageStorageService.saveMenuImage(image);
         } else {
-            // Allows a supplied image path if no file was uploaded.
             imagePath = request.getImage();
         }
 
         menuItem.setImage(imagePath);
+
+        // Default availability is true
         menuItem.setAvailable(
                 request.getAvailable() == null || request.getAvailable()
         );
+
         menuItem.setRestaurant(restaurant);
 
         MenuItem savedMenu = menuItemRepository.save(menuItem);
 
-        return modelMapper.map(savedMenu, MenuItemResponse.class);
+        return convertToResponse(savedMenu);
     }
 
+
+    // GET ALL MENU ITEMS BY RESTAURANT
     @Override
     public List<MenuItemResponse> getMenuItemByRestaurant(Long restaurantId) {
+
         List<MenuItem> menuItems =
                 menuItemRepository.findByRestaurantId(restaurantId);
 
         return menuItems.stream()
-                .map(item -> modelMapper.map(item, MenuItemResponse.class))
+                .map(this::convertToResponse)
                 .toList();
     }
 
+
+    // GET MENU ITEM BY ID
     @Override
     public MenuItemResponse getMenuItemById(Long menuItemId) {
+
         MenuItem menuItem = menuItemRepository.findById(menuItemId)
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Menu item not found"));
 
-        return modelMapper.map(menuItem, MenuItemResponse.class);
+        return convertToResponse(menuItem);
     }
 
+
+    // UPDATE MENU ITEM
     @Override
-    public MenuItemResponse updateMenuItem(Long menuItemId, MenuItemRequest request, MultipartFile image) {
+    public MenuItemResponse updateMenuItem(
+            Long menuItemId,
+            MenuItemRequest request,
+            MultipartFile image) {
 
         MenuItem menuItem = menuItemRepository.findById(menuItemId)
-                .orElseThrow(() -> new ResourceNotFoundException("Menu item not found"));
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Menu item not found"));
 
         menuItem.setMenuName(request.getMenuName());
         menuItem.setDescription(request.getDescription());
         menuItem.setCategory(request.getCategory());
         menuItem.setPrice(request.getPrice());
 
+        // Update veg status only if supplied
+        if (request.getIsVeg() != null) {
+            menuItem.setVeg(request.getIsVeg());
+        }
+
+        // Update availability only if supplied
         if (request.getAvailable() != null) {
             menuItem.setAvailable(request.getAvailable());
         }
 
+        // Update image only when a new file is uploaded
         if (image != null && !image.isEmpty()) {
             String imagePath = imageStorageService.saveMenuImage(image);
             menuItem.setImage(imagePath);
         }
 
+        // Do not reset rating or ratingCount during updates
+
         MenuItem updated = menuItemRepository.save(menuItem);
-        return modelMapper.map(updated, MenuItemResponse.class);
+
+        return convertToResponse(updated);
     }
 
-//    @Override
-//    public MenuItem updateMenuItem(Long menuItemId, MenuItem menuItem) {
-//        MenuItem existingItem = menuItemRepository.findById(menuItemId)
-//                .orElseThrow(() ->
-//                        new ResourceNotFoundException("Menu item not found"));
-//
-//        existingItem.setMenuName(menuItem.getMenuName());
-//        existingItem.setDescription(menuItem.getDescription());
-//        existingItem.setCategory(menuItem.getCategory());
-//        existingItem.setPrice(menuItem.getPrice());
-//        existingItem.setImage(menuItem.getImage());
-//        existingItem.setAvailable(menuItem.getAvailable());
-//
-//        return menuItemRepository.save(existingItem);
-//    }
 
+    // GET AVAILABLE MENU ITEMS
     @Override
     public List<MenuItemResponse> getAvailableMenuItems(Long restaurantId) {
 
-        Restaurants restaurant = restaurantRepository.findByIdAndApprovedTrue(restaurantId)
-                .orElseThrow(() -> new ResourceNotFoundException("Approved restaurant not found"));
+        Restaurants restaurant = restaurantRepository
+                .findByIdAndApprovedTrue(restaurantId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Approved restaurant not found"));
 
-        return menuItemRepository.findByRestaurantIdAndAvailableTrue(restaurant.getId()).stream()
-                .map(item -> modelMapper.map(item, MenuItemResponse.class)).toList();
+        return menuItemRepository
+                .findByRestaurantIdAndAvailableTrue(restaurant.getId())
+                .stream()
+                .map(this::convertToResponse)
+                .toList();
     }
 
+
+    // DELETE MENU ITEM
     @Override
     public void deleteMenuItem(Long menuItemId) {
+
         MenuItem existingItem = menuItemRepository.findById(menuItemId)
-                .orElseThrow(() -> new ResourceNotFoundException("Menu item not found"));
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Menu item not found"));
 
         menuItemRepository.delete(existingItem);
+    }
+
+
+    // CONVERT ENTITY TO RESPONSE DTO
+    private MenuItemResponse convertToResponse(MenuItem menuItem) {
+
+        MenuItemResponse response =
+                modelMapper.map(menuItem, MenuItemResponse.class);
+
+        // Explicitly map fields ModelMapper may not handle correctly
+        response.setIsVeg(menuItem.isVeg());
+        response.setRating(menuItem.getRating());
+        response.setRatingCount(menuItem.getRatingCount());
+        response.setRestaurantId(menuItem.getRestaurant().getId());
+
+        return response;
     }
 }

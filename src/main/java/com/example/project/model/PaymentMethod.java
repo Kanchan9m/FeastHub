@@ -1,4 +1,6 @@
 package com.example.project.model;
 
-public class PaymentMethod {
+public enum PaymentMethod {
+    COD,
+    RAZORPAY
 }

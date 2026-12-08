@@ -8,11 +8,11 @@
 		<version>3.5.3</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
-	<groupId>com.ecommerce.project</groupId>
-	<artifactId>sb-ecom</artifactId>
+	<groupId>com.example.project</groupId>
+	<artifactId>restaurentApp</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>sb-ecom</name>
-	<description>Ecommerce project</description>
+	<name>restaurentApp</name>
+	<description>Restaurant project</description>
 	<url/>
 	<licenses>
 		<license/>

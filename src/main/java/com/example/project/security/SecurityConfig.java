@@ -44,13 +44,17 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/rms/employee/accept-invitation").permitAll()
                         .requestMatchers(HttpMethod.GET, "/rms/customer/restaurants/**").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS,"/**")
-                        .permitAll().requestMatchers("/rms/register",
+                        .permitAll()
+                        .requestMatchers(HttpMethod.POST, "/rms/customer/auth/register", "/rms/customer/auth/verify-email",
+                                "/rms/customer/auth/resend-verification").permitAll()
+                        .requestMatchers("/rms/register",
                                 "/rms/signin", "/rms/refresh",
                                 "/rms/owner/register",
                                 "/rms/owner/verify-email",
                                 "/rms/owner/resend-verification"
                                 ).permitAll()
                         .requestMatchers("/uploads/**").permitAll()
+                        .requestMatchers("/images/**").permitAll()
                         .requestMatchers("/rms/admin/**").authenticated()
                         .anyRequest().authenticated());
 

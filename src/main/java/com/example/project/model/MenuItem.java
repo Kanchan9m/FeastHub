@@ -21,11 +21,15 @@ public class MenuItem {
     private String description;
 
     private String category;
+    private boolean veg;
 
     @Column(nullable = false)
     private BigDecimal price;
 
     private String image;
+
+    private Double rating;
+    private Integer ratingCount;
 
     @Column(nullable = false)
     private Boolean available;

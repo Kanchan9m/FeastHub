@@ -1,4 +1,3 @@
-
 package com.example.project.seeder;
 
 import com.example.project.model.MenuItem;
@@ -12,9 +11,8 @@ import com.example.project.repositories.RestaurantRepository;
 import com.example.project.repositories.RoleRepository;
 import com.example.project.repositories.UserRepository;
 import com.example.project.repositories.UserRestaurantRepository;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.slf4j.*;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -32,25 +30,20 @@ public class DataSeeder implements CommandLineRunner {
     private static final Logger log =
             LoggerFactory.getLogger(DataSeeder.class);
 
-    private final UserRepository userRepository;
-    private final RoleRepository roleRepository;
-    private final RestaurantRepository restaurantRepository;
-    private final MenuItemRepository menuItemRepository;
-    private final UserRestaurantRepository userRestaurantRepository;
+    @Autowired
+    private UserRepository userRepository;
 
-    public DataSeeder(
-            UserRepository userRepository,
-            RoleRepository roleRepository,
-            RestaurantRepository restaurantRepository,
-            MenuItemRepository menuItemRepository,
-            UserRestaurantRepository userRestaurantRepository
-    ) {
-        this.userRepository = userRepository;
-        this.roleRepository = roleRepository;
-        this.restaurantRepository = restaurantRepository;
-        this.menuItemRepository = menuItemRepository;
-        this.userRestaurantRepository = userRestaurantRepository;
-    }
+    @Autowired
+    private RoleRepository roleRepository;
+
+    @Autowired
+    private RestaurantRepository restaurantRepository;
+
+    @Autowired
+    private MenuItemRepository menuItemRepository;
+
+    @Autowired
+    private UserRestaurantRepository userRestaurantRepository;
 
     @Override
     @Transactional
@@ -86,7 +79,6 @@ public class DataSeeder implements CommandLineRunner {
             if (restaurant == null) {
 
                 restaurant = new Restaurants();
-
                 restaurantsCreated++;
 
                 log.info("Creating restaurant: {}", data.name());
@@ -107,9 +99,11 @@ public class DataSeeder implements CommandLineRunner {
             restaurant.setCountry(data.country());
             restaurant.setPincode(data.pincode());
             restaurant.setImage(data.image());
+
             restaurant.setOpeningTime(
                     LocalTime.parse(data.openingTime())
             );
+
             restaurant.setClosingTime(
                     LocalTime.parse(data.closingTime())
             );
@@ -172,12 +166,20 @@ public class DataSeeder implements CommandLineRunner {
                 menuItem.setDescription(menuData.description());
                 menuItem.setCategory(menuData.category());
                 menuItem.setPrice(menuData.price());
+
+                // Veg / Non-veg
+                menuItem.setVeg(menuData.veg());
+
+                // Sample ratings for development data
+                menuItem.setRating(menuData.rating());
+                menuItem.setRatingCount(menuData.ratingCount());
+
                 menuItem.setAvailable(true);
 
                 // Update image only when seed data provides one.
-                // This prevents an existing image from being replaced by null.
                 if (menuData.image() != null
                         && !menuData.image().isBlank()) {
+
                     menuItem.setImage(menuData.image());
                 }
 
